@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bol_postgres
+    environment:
+      POSTGRES_DB: bol_generator
+      POSTGRES_USER: boluser
+      POSTGRES_PASSWORD: bolpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - bol_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U boluser -d bol_generator"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: bol_app
+    ports:
+      - "8080:8080"
+    environment:
+      # "postgres" here is the service name above — Docker resolves it as hostname
+      DB_URL: jdbc:postgresql://postgres:5432/bol_generator
+      DB_USERNAME: boluser
+      DB_PASSWORD: bolpassword
+      JWT_SECRET: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+      JWT_EXPIRATION_MS: 86400000
+    volumes:
+      # Persist generated PDFs and templates outside the container
+      - bol_storage:/app/storage
+    depends_on:
+      postgres:
+        condition: service_healthy   # wait for postgres to be ready before starting app
+
+volumes:
+  bol_postgres_data:
+  bol_storage:
