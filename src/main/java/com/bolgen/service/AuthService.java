@@ -4,6 +4,7 @@ import com.bolgen.dto.AuthResponse;
 import com.bolgen.dto.LoginRequest;
 import com.bolgen.dto.RegisterRequest;
 import com.bolgen.entity.User;
+import com.bolgen.repository.CompanyUserRepository;
 import com.bolgen.repository.UserRepository;
 import com.bolgen.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -12,11 +13,14 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final CompanyUserRepository companyUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final AuthenticationManager authenticationManager;
@@ -42,6 +46,7 @@ public class AuthService {
                 .userId(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())
+                .roles(getRoles(user.getId()))
                 .build();
     }
 
@@ -65,6 +70,15 @@ public class AuthService {
                 .userId(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())
+                .roles(getRoles(user.getId()))
                 .build();
+    }
+
+    private List<String> getRoles(Long userId) {
+        return companyUserRepository.findByUserId(userId)
+                .stream()
+                .map(cu -> cu.getRole().name())
+                .distinct()
+                .toList();
     }
 }

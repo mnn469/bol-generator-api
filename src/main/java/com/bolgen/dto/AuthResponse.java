@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 
+import java.util.List;
+
 // Sent back to client after successful login or register
 @Getter
 @Builder
@@ -14,4 +16,5 @@ public class AuthResponse {
     private Long userId;
     private String name;
     private String email;
+    private List<String> roles;
 }

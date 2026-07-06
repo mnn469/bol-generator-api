@@ -15,8 +15,8 @@ public class CorsConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
-        // Allow requests from the React dev server
-        config.setAllowedOrigins(List.of("http://localhost:5173"));
+        // Allow requests from both the React dev server and the Docker frontend
+        config.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:3000"));
 
         // Allow all standard HTTP methods
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));

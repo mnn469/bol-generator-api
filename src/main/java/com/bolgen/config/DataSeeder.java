@@ -51,16 +51,38 @@ public class DataSeeder implements ApplicationRunner {
                         .build()
         );
 
+        // Create a default bootstrap company so the admin has ROLE_ADMIN on first login
+        Company defaultCompany = companyRepository.save(
+                Company.builder()
+                        .name("Default Company")
+                        .code("DEFAULT")
+                        .build()
+        );
+
+        bolSequenceRepository.save(
+                BolSequence.builder()
+                        .company(defaultCompany)
+                        .prefix("DEFAULT")
+                        .nextNumber(1)
+                        .padding(6)
+                        .build()
+        );
+
+        companyUserRepository.save(
+                CompanyUser.builder()
+                        .company(defaultCompany)
+                        .user(admin)
+                        .role(Role.ADMIN)
+                        .build()
+        );
+
         log.info("─────────────────────────────────────────");
         log.info("Default admin created:");
         log.info("  Email:    {}", adminEmail);
         log.info("  Password: {}", adminPassword);
         log.info("  ⚠ Change this password after first login!");
+        log.info("Default company created: 'Default Company' (id={})", defaultCompany.getId());
+        log.info("Admin has ROLE_ADMIN — use the Admin panel to set up your real company.");
         log.info("─────────────────────────────────────────");
-        log.info("Next steps:");
-        log.info("  1. Login at /api/auth/login");
-        log.info("  2. Create a company at POST /api/admin/companies");
-        log.info("  3. Register users at POST /api/auth/register");
-        log.info("  4. Add users to company at POST /api/admin/companies/{{id}}/users");
     }
 }
