@@ -22,18 +22,27 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # "postgres" here is the service name above — Docker resolves it as hostname
       DB_URL: jdbc:postgresql://postgres:5432/bol_generator
       DB_USERNAME: boluser
       DB_PASSWORD: bolpassword
       JWT_SECRET: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
       JWT_EXPIRATION_MS: 86400000
+      ADMIN_NAME: Admin
+      ADMIN_EMAIL: admin@bolgen.com
+      ADMIN_PASSWORD: admin123
     volumes:
-      # Persist generated PDFs and templates outside the container
       - bol_storage:/app/storage
     depends_on:
       postgres:
-        condition: service_healthy   # wait for postgres to be ready before starting app
+        condition: service_healthy
+
+  frontend:
+    build: ../bol-generator-ui
+    container_name: bol_frontend
+    ports:
+      - "3000:80"        # access at http://localhost:3000
+    depends_on:
+      - app
 
 volumes:
   bol_postgres_data:

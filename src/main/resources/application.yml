@@ -30,3 +30,8 @@ app:
   storage:
     templates-dir: ${STORAGE_TEMPLATES_DIR:storage/templates}
     generated-dir: ${STORAGE_GENERATED_DIR:storage/generated}
+
+  admin:
+    name: ${ADMIN_NAME:Admin}
+    email: ${ADMIN_EMAIL:admin@bolgen.com}
+    password: ${ADMIN_PASSWORD:admin123}

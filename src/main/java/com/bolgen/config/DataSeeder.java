@@ -5,6 +5,7 @@ import com.bolgen.entity.enums.Role;
 import com.bolgen.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,54 +22,45 @@ public class DataSeeder implements ApplicationRunner {
     private final BolSequenceRepository bolSequenceRepository;
     private final PasswordEncoder passwordEncoder;
 
+    // Read from application.yml — can be overridden via environment variables
+    @Value("${app.admin.name}")
+    private String adminName;
+
+    @Value("${app.admin.email}")
+    private String adminEmail;
+
+    @Value("${app.admin.password}")
+    private String adminPassword;
+
     @Override
     public void run(ApplicationArguments args) {
-        // Only seed if no companies exist — safe to run on every startup
-        if (companyRepository.count() > 0) {
+        // Only seed if no users exist — safe to run on every startup
+        if (userRepository.count() > 0) {
             log.info("Data already seeded, skipping.");
             return;
         }
 
-        log.info("Seeding test data...");
+        log.info("First startup detected — creating default admin user...");
 
-        // Create test company
-        Company company = companyRepository.save(
-                Company.builder()
-                        .name("ABC Trading Ltd.")
-                        .code("BOL")
+        // Create default admin user from environment/config values
+        User admin = userRepository.save(
+                User.builder()
+                        .name(adminName)
+                        .email(adminEmail)
+                        .passwordHash(passwordEncoder.encode(adminPassword))
                         .build()
         );
 
-        // Create test user (if not already registered via /register)
-        User user = userRepository.findByEmail("john@test.com").orElseGet(() ->
-                userRepository.save(
-                        User.builder()
-                                .name("John")
-                                .email("john@test.com")
-                                .passwordHash(passwordEncoder.encode("secret123"))
-                                .build()
-                )
-        );
-
-        // Link user to company with ADMIN role
-        companyUserRepository.save(
-                CompanyUser.builder()
-                        .company(company)
-                        .user(user)
-                        .role(Role.ADMIN)
-                        .build()
-        );
-
-        // Create BOL sequence starting at 1
-        bolSequenceRepository.save(
-                BolSequence.builder()
-                        .company(company)
-                        .prefix("BOL")
-                        .nextNumber(1)
-                        .padding(6)
-                        .build()
-        );
-
-        log.info("Seeded: Company '{}' (id={}) with user '{}'", company.getName(), company.getId(), user.getEmail());
+        log.info("─────────────────────────────────────────");
+        log.info("Default admin created:");
+        log.info("  Email:    {}", adminEmail);
+        log.info("  Password: {}", adminPassword);
+        log.info("  ⚠ Change this password after first login!");
+        log.info("─────────────────────────────────────────");
+        log.info("Next steps:");
+        log.info("  1. Login at /api/auth/login");
+        log.info("  2. Create a company at POST /api/admin/companies");
+        log.info("  3. Register users at POST /api/auth/register");
+        log.info("  4. Add users to company at POST /api/admin/companies/{{id}}/users");
     }
 }
