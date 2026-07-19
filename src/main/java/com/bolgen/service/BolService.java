@@ -1,11 +1,13 @@
 package com.bolgen.service;
 
+import com.bolgen.dto.BolGenerateRequest;
 import com.bolgen.dto.BolRecordResponse;
 import com.bolgen.entity.*;
 import com.bolgen.entity.enums.BolStatus;
 import com.bolgen.entity.enums.PdfStatus;
 import com.bolgen.repository.*;
 import com.bolgen.util.pdf.PdfService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,9 +28,10 @@ public class BolService {
     private final AuditLogRepository auditLogRepository;
     private final TemplateService templateService;
     private final PdfService pdfService;
+    private final ObjectMapper objectMapper;
 
     @Transactional
-    public BolRecordResponse generateBol(Long companyId, String userEmail) {
+    public BolRecordResponse generateBol(Long companyId, String userEmail, BolGenerateRequest formData) {
 
         // Step 1: Verify company exists
         Company company = companyRepository.findById(companyId)
@@ -58,6 +61,13 @@ public class BolService {
         bolSequenceRepository.save(sequence);
 
         // Step 7: Save BOL record BEFORE generating PDF — number is locked in
+        String formDataJson = null;
+        try {
+            formDataJson = objectMapper.writeValueAsString(formData);
+        } catch (Exception e) {
+            log.warn("Could not serialize form data for BOL {}: {}", bolNumber, e.getMessage());
+        }
+
         BolRecord record = bolRecordRepository.save(
                 BolRecord.builder()
                         .company(company)
@@ -66,6 +76,7 @@ public class BolService {
                         .numericNumber(assignedNumber)
                         .status(BolStatus.ACTIVE)
                         .pdfStatus(PdfStatus.PENDING)
+                        .formDataJson(formDataJson)
                         .build()
         );
 
@@ -83,8 +94,7 @@ public class BolService {
         // This happens AFTER the record is saved and sequence committed
         // If PDF fails, record still exists with pdfStatus = FAILED — number not reused
         try {
-            BolTemplate template = templateService.getActiveTemplate(companyId);
-            String pdfPath = pdfService.generateBolPdf(template, bolNumber, companyId);
+            String pdfPath = pdfService.generateBolPdf(formData, bolNumber, companyId);
             record.setPdfPath(pdfPath);
             record.setPdfStatus(PdfStatus.READY);
             bolRecordRepository.save(record);

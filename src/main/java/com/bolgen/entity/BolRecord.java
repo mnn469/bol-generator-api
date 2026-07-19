@@ -61,4 +61,8 @@ public class BolRecord {
     private LocalDateTime voidedAt;
 
     private String voidReason;
+
+    // JSON-serialized BolGenerateRequest — full form data stored for audit / reprint
+    @Column(name = "form_data_json", columnDefinition = "TEXT")
+    private String formDataJson;
 }

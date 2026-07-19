@@ -1,5 +1,6 @@
 package com.bolgen.controller;
 
+import com.bolgen.dto.BolGenerateRequest;
 import com.bolgen.dto.BolRecordResponse;
 import com.bolgen.dto.VoidBolRequest;
 import com.bolgen.service.BolService;
@@ -27,8 +28,9 @@ public class BolController {
     @PostMapping("/generate")
     public ResponseEntity<BolRecordResponse> generate(
             @PathVariable Long companyId,
+            @Valid @RequestBody BolGenerateRequest request,
             @AuthenticationPrincipal UserDetails userDetails) {
-        return ResponseEntity.ok(bolService.generateBol(companyId, userDetails.getUsername()));
+        return ResponseEntity.ok(bolService.generateBol(companyId, userDetails.getUsername(), request));
     }
 
     @GetMapping
